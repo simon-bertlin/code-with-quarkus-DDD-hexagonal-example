@@ -1,0 +1,173 @@
+### Variables
+@host = http://localhost:8080
+
+### --- PlayerResource ---
+
+### List all players (returns polymorphic JSON tagged by "type")
+GET {{host}}/players
+Accept: application/json
+
+### --- Summaries for the 4 seeded players ---
+
+### Soccer summary
+GET {{host}}/players/1/summary
+
+### Basketball summary
+GET {{host}}/players/2/summary
+
+### Tennis summary
+GET {{host}}/players/3/summary
+
+### Golf summary
+GET {{host}}/players/4/summary
+
+### Unknown player -> 404
+GET {{host}}/players/does-not-exist/summary
+
+### --- Sport (one field of the PlayerSummary view) ---
+
+### Soccer sport -> "soccer"
+GET {{host}}/players/1/sport
+
+### Basketball sport -> "basketball"
+GET {{host}}/players/2/sport
+
+### Tennis sport -> "tennis"
+GET {{host}}/players/3/sport
+
+### Golf sport -> "golf"
+GET {{host}}/players/4/sport
+
+### --- Headline stat (the marquee number, per sport) ---
+
+### Soccer headline stat -> "FWD, 573 goals"
+GET {{host}}/players/1/headline-stat
+
+### Basketball headline stat -> "#23, 30.1 PPG"
+GET {{host}}/players/2/headline-stat
+
+### Tennis headline stat -> "ATP #1, 24 grand slams"
+GET {{host}}/players/3/headline-stat
+
+### Golf headline stat -> "handicap 0.0, 82 tournaments won"
+GET {{host}}/players/4/headline-stat
+
+### --- Eligibility: each ineligible player raises its own exception type ---
+### All four routes return HTTP 422 with a polymorphic `code` field —
+### the mapper uses NO switch; e.code() is a virtual call.
+
+### Eligible soccer player -> 200 ELIGIBLE
+GET {{host}}/players/1/eligibility
+
+### Goalless soccer player -> 422 SOCCER_NEVER_SCORED
+GET {{host}}/players/5/eligibility
+
+### Low-PPG basketball player -> 422 BASKETBALL_BENCHED
+GET {{host}}/players/6/eligibility
+
+### Low-ranking tennis player -> 422 TENNIS_RANKING_TOO_LOW
+GET {{host}}/players/7/eligibility
+
+### High-handicap golf player -> 422 GOLF_HANDICAP_TOO_HIGH
+GET {{host}}/players/8/eligibility
+
+### Eligibility for unknown player -> 404
+GET {{host}}/players/nope/eligibility
+
+### --- Create a player of each type (polymorphic POST) ---
+
+### Create a soccer player
+POST {{host}}/players
+Content-Type: application/json
+
+{
+  "type": "SOCCER",
+  "id": "10",
+  "name": "Messi",
+  "position": "FWD",
+  "goals": 850
+}
+
+### Summary for the new soccer player
+GET {{host}}/players/10/summary
+
+### Create a basketball player
+POST {{host}}/players
+Content-Type: application/json
+
+{
+  "type": "BASKETBALL",
+  "id": "11",
+  "name": "LeBron",
+  "jerseyNumber": 23,
+  "ppg": 27.1
+}
+
+### Summary for the new basketball player
+GET {{host}}/players/11/summary
+
+### Create a tennis player
+POST {{host}}/players
+Content-Type: application/json
+
+{
+  "type": "TENNIS",
+  "id": "12",
+  "name": "Federer",
+  "ranking": 2,
+  "grandSlams": 20
+}
+
+### Summary for the new tennis player
+GET {{host}}/players/12/summary
+
+### Create a golf player
+POST {{host}}/players
+Content-Type: application/json
+
+{
+  "type": "GOLF",
+  "id": "13",
+  "name": "McIlroy",
+  "handicap": 0.5,
+  "tournamentsWon": 34
+}
+
+### Summary for the new golf player
+GET {{host}}/players/13/summary
+
+### --- Validation errors (domain VOs enforce invariants) ---
+
+### Negative goals -> 400-class error (GoalsScored rejects < 0)
+POST {{host}}/players
+Content-Type: application/json
+
+{
+  "type": "SOCCER",
+  "id": "bad-1",
+  "name": "Bad Striker",
+  "position": "FWD",
+  "goals": -5
+}
+
+### Blank name -> error (PlayerName rejects blank)
+POST {{host}}/players
+Content-Type: application/json
+
+{
+  "type": "TENNIS",
+  "id": "bad-2",
+  "name": "",
+  "ranking": 1,
+  "grandSlams": 0
+}
+
+### Unknown discriminator -> Jackson cannot resolve sealed subtype
+POST {{host}}/players
+Content-Type: application/json
+
+{
+  "type": "HOCKEY",
+  "id": "bad-3",
+  "name": "Gretzky"
+}
